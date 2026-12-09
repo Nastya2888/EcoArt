@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% load static %}
+{% load ui_i18n %}
+
+{% block title %}{{ work.title }} — ЭкоПиксель{% endblock %}
+{% block og_title %}{{ work.title }} — ЭкоПиксель{% endblock %}
+{% block og_description %}{% if work.description %}{{ work.description|truncatechars:160 }}{% else %}{% t "Пиксельный рисунок автора" %} {{ work.author_name }}, {{ work.age }} {% t "лет" %}{% endif %}{% endblock %}
+{% block og_image %}{{ og_image_url }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'gallery' %}" class="back-link animate-on-scroll">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    <span>{% t "Назад в галерею" %}</span>
+</a>
+<section class="work-layout card{% if is_moderator %} work-layout--moderator{% endif %}">
+    {% csrf_token %}
+    <div class="work-layout__main">
+        <div class="work-image-card animate-on-scroll">
+            <img src="{% url 'drawing_image' work.id %}" alt="{{ work.title }}" loading="lazy">
+        </div>
+        <div class="work-info animate-on-scroll">
+            <span class="work-badge">{{ work.category.name|t }}</span>
+            {% if not work.is_approved %}
+                {% if work.is_rejected %}
+                    <p class="work-moderation-notice work-moderation-notice--rejected">
+                        {% t "Работа отклонена модератором." %}
+                        {% if work.rejection_reason %}
+                            <br><strong>{% t "Причина:" %}</strong> {{ work.rejection_reason }}
+                        {% endif %}
+                    </p>
+                    {% if is_own_work and contest.submission_open %}
+                        <a class="btn" href="{% url 'draw_resubmit' work.id %}">{% t "Исправить и отправить снова" %}</a>
+                    {% endif %}
+                {% else %}
+                    <p class="work-moderation-notice">{% t "Работа на модерации — пока видна только вам и не участвует в голосовании." %}</p>
+                {% endif %}
+            {% endif %}
+            {% if request.GET.moderation == "approved" %}
+                <p class="restore-image-notice success">{% t "Работа опубликована в галерее." %}</p>
+            {% elif request.GET.moderation == "unpublished" %}
+                <p class="restore-image-notice">{% t "Работа снята с публикации." %}</p>
+            {% elif request.GET.moderation == "rejected" %}
+                <p class="restore-image-notice">{% t "Работа отклонена. Автор получит письмо с причиной." %}</p>
+            {% elif request.GET.moderation == "note_saved" %}
+                <p class="restore-image-notice success">{% t "Заметка модератора сохранена." %}</p>
+            {% elif request.GET.moderation == "reject_reason_required" %}
+                <p class="restore-image-notice">{% t "Укажите причину отклонения перед отправкой." %}</p>
+            {% elif request.GET.moderation == "reports_resolved" %}
+                <p class="restore-image-notice success">{% t "Жалобы отмечены как обработанные." %}</p>
+            {% elif request.GET.resubmit == "closed" %}
+                <p class="restore-image-notice">{% t "Приём работ завершён — исправить и отправить снова уже нельзя." %}</p>
+            {% elif report_status == "sent" %}
+                <p class="restore-image-notice success">{% t "Жалоба отправлена. Спасибо!" %}</p>
+            {% elif report_status == "comment_required" %}
+                <p class="restore-image-notice">{% t "Напишите комментарий к жалобе." %}</p>
+            {% endif %}
+            <h1>{{ work.title }}</h1>
+            {% if work.description %}
+                <p class="work-description">{{ work.description|linebreaksbr }}</p>
+            {% endif %}
+            <div class="author-row">
+                <span class="author-avatar">{{ work.author|first|upper }}</span>
+                <div>
+                    <strong>{{ work.author }}</strong><br>
+                    <span class="work-card__meta">{{ work.age }} {% t "лет" %}, {{ work.city }}</span>
+                </div>
+            </div>
+            <div class="separator"></div>
+            <div class="work-meta">
+                <span>{% t "Категория:" %} {{ work.category.name|t }}</span>
+                <span>{% t "Дата:" %} {{ work.created_at|date:"d.m.Y" }}</span>
+            </div>
+            <div class="votes-big"><span id="votes-count">{{ work.votes }}</span> {% t "голосов" %}</div>
+            {% if is_moderator %}
+                <div class="work-moderation-panel">
+                    <p class="work-moderation-panel__title">{% t "Модерация" %}</p>
+                    {% with moderation_next=request.path %}
+                        {% include "drawings/_moderation_actions.html" %}
+                    {% endwith %}
+                </div>
+            {% endif %}
+            {% if is_moderator and open_reports %}
+                <div class="work-reports-panel">
+                    <p class="work-reports-panel__title">{% t "Жалобы" %} ({{ open_reports|length }})</p>
+                    {% for report in open_reports %}
+                        <div class="work-report-item">
+                            <p>{{ report.comment }}</p>
+                            <p class="work-report-meta">{{ report.user.email }} · {{ report.created_at|date:"d.m.Y H:i" }}</p>
+                        </div>
+                    {% endfor %}
+                    <form method="post" action="{% url 'moderate_drawing' work.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" name="action" value="resolve_reports" class="btn-secondary moderation-btn">
+                            {% t "Отметить жалобы обработанными" %}
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+            {% if voting_open %}
+            <div class="vote-btn-wrap">
+                <button
+                    type="button"
+                    id="vote-btn"
+                    class="btn-ripple {% if has_voted %}voted{% endif %}"
+                    data-id="{{ work.id }}"
+                    data-voted="{% if has_voted %}true{% else %}false{% endif %}"
+                    {% if not user.is_authenticated or is_own_work %}disabled{% endif %}
+                >
+                    {% if not user.is_authenticated %}
+                        <span class="vote-btn-label"><svg class="icon-heart-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>{% t "Войти, чтобы голосовать" %}</span></span>
+                    {% elif is_own_work %}
+                        {% t "Это ваша работа" %}
+                    {% elif has_voted %}
+                        {% t "Убрать голос" %}
+                    {% else %}
+                        <span class="vote-btn-label"><svg class="icon-heart-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>{% t "Проголосовать" %}</span></span>
+                    {% endif %}
+                </button>
+            </div>
+            {% else %}
+                <p class="work-moderation-notice">{% t "Голосование завершено. Работа в архиве конкурса." %}</p>
+            {% endif %}
+            <div class="share-row">
+                <a target="_blank" rel="noopener" href="https://vk.com/share.php?url={{ request.build_absolute_uri|urlencode }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M15.684 0H8.316C1.592 0 0 1.592 0 8.316v7.368C0 22.408 1.592 24 8.316 24h7.368C22.408 24 24 22.408 24 15.684V8.316C24 1.592 22.408 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4 8.673 4 8.231c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.678.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.203.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></svg>
+                    <span>{% t "ВК" %}</span>
+                </a>
+                <a target="_blank" rel="noopener" href="https://t.me/share/url?url={{ request.build_absolute_uri|urlencode }}&text={{ work.title|urlencode }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                    <span>Telegram</span>
+                </a>
+                <a target="_blank" rel="noopener" href="{{ max_share_url }}">
+                    <svg width="18" height="18" viewBox="120 90 780 800" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M508.211 878.328c-75.007 0-109.864-10.95-170.453-54.75-38.325 49.275-159.686 87.783-164.979 21.9 0-49.456-10.95-91.248-23.36-136.873-14.6-56.21-31.572-118.807-31.572-209.508 0-216.626 177.754-379.597 388.357-379.597 210.785 0 375.947 171.001 375.947 381.604.707 207.346-166.595 376.118-373.94 377.224m3.103-571.585c-102.564-5.292-182.499 65.7-200.201 177.024-14.6 92.162 11.315 204.398 33.397 210.238 10.585 2.555 37.23-18.98 53.837-35.587a189.8 189.8 0 0 0 92.71 33.032c106.273 5.112 197.08-75.794 204.215-181.95 4.154-106.382-77.67-196.486-183.958-202.574Z"/>
+                    </svg>
+                    <span>MAX</span>
+                </a>
+                <button id="copy-work-link" type="button">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2 2v1"/></svg>
+                    <span>{% t "Скопировать" %}</span>
+                </button>
+            </div>
+            {% if can_report %}
+                <p class="work-report-link-wrap">
+                    <button type="button" id="report-work-btn" class="report-work-link" data-id="{{ work.id }}">
+                        {% t "Пожаловаться" %}
+                    </button>
+                </p>
+            {% elif has_reported %}
+                <p class="report-sent-notice">{% t "Жалоба отправлена. Спасибо!" %}</p>
+            {% elif work.is_approved and not is_own_work and not is_moderator %}
+                <p class="work-report-link-wrap">
+                    <button type="button" id="report-login-btn" class="report-work-link">
+                        {% t "Пожаловаться" %}
+                    </button>
+                </p>
+            {% endif %}
+            <p id="vote-message" class="vote-message"></p>
+        </div>
+    </div>
+</section>
+
+<dialog class="report-dialog" id="report-dialog" onclick="if (event.target === this) this.close()">
+    <div class="report-dialog__panel">
+        <h3 class="report-dialog__title">{% t "Пожаловаться на работу" %}</h3>
+        <p class="report-dialog__hint">«{{ work.title }}»</p>
+        <form id="report-form">
+            <label class="moderation-reject-field">
+                <span>{% t "Комментарий к жалобе" %}</span>
+                <textarea
+                    id="report-comment"
+                    name="comment"
+                    rows="4"
+                    maxlength="500"
+                    required
+                    placeholder="{% t 'Опишите, что не так с этой работой' %}"
+                ></textarea>
+            </label>
+            <div class="report-dialog__actions">
+                <button type="button" class="btn-secondary" id="report-cancel-btn">{% t "Отменить" %}</button>
+                <button type="submit" class="btn moderation-btn--reject-confirm" id="report-submit-btn">{% t "Отправить жалобу" %}</button>
+            </div>
+        </form>
+        <p id="report-message" class="report-message"></p>
+    </div>
+</dialog>
+
+<script>
+(() => {
+    const copyBtn = document.getElementById("copy-work-link");
+    if (!copyBtn) return;
+
+    const copiedLabel = "{% t 'Скопировано' %}";
+    const copyLabel = "{% t 'Скопировать' %}";
+    copyBtn.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            const label = copyBtn.querySelector("span");
+            if (label) label.textContent = copiedLabel;
+            else copyBtn.textContent = copiedLabel;
+            setTimeout(() => {
+                if (label) label.textContent = copyLabel;
+                else copyBtn.textContent = copyLabel;
+            }, 1400);
+        } catch (error) {
+            const label = copyBtn.querySelector("span");
+            if (label) label.textContent = "Error";
+            else copyBtn.textContent = "Error";
+        }
+    });
+})();
+</script>
+<script src="{% static 'js/votes.js' %}?v=20260825-03"></script>
+<script src="{% static 'js/report.js' %}?v=20260830-01"></script>
+{% endblock %}

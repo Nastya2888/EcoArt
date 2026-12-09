@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+{% load static %}
+{% load ui_i18n %}
+
+{% block title %}{% if is_moderator %}{% t "Модерация" %}{% else %}{% t "Личный кабинет" %}{% endif %} | ЭкоПиксель{% endblock %}
+
+{% block content %}
+<section class="profile-hero card animate-on-scroll">
+    <div class="profile-hero__main">
+        <span class="profile-avatar" aria-hidden="true">{{ request.user.email|first|upper }}</span>
+        <div>
+            <h1 class="section-title profile-hero__title">
+                {% if is_moderator %}{% t "Кабинет модератора" %}{% else %}{% t "Личный кабинет" %}{% endif %}
+            </h1>
+            <p class="section-subtitle profile-hero__email">{{ request.user.email }}</p>
+            {% if is_moderator %}
+                <span class="profile-role-badge">{% t "Модератор" %}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="profile-hero__actions">
+        {% if is_moderator %}
+            <a class="btn" href="{% url 'profile' %}?mod=pending">{% t "Очередь модерации" %}</a>
+            <a class="btn-secondary" href="{% url 'organizer_stats' %}">{% t "Статистика" %}</a>
+        {% else %}
+            <a class="btn" href="{% url 'draw' %}">{% t "Нарисовать" %}</a>
+        {% endif %}
+        <a class="btn-secondary" href="{% url 'gallery' %}">{% t "Галерея" %}</a>
+        <a class="btn-secondary" href="{% url 'logout' %}">{% t "Выйти" %}</a>
+    </div>
+</section>
+
+{% if is_moderator and moderation_stats %}
+    <section class="profile-stats animate-on-scroll" aria-label="Статистика модерации">
+        <div class="profile-stat card">
+            <strong>{{ moderation_stats.pending }}</strong>
+            <span>{% t "Ждут проверки" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ moderation_stats.rejected }}</strong>
+            <span>{% t "Отклонено" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ moderation_stats.published }}</strong>
+            <span>{% t "Опубликовано" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ moderation_stats.total }}</strong>
+            <span>{% t "Всего на сайте" %}</span>
+        </div>
+    </section>
+{% else %}
+    <section class="profile-stats animate-on-scroll" aria-label="Статистика работ">
+        <div class="profile-stat card">
+            <strong>{{ stats.total }}</strong>
+            <span>{% t "Всего работ" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ stats.published }}</strong>
+            <span>{% t "В галерее" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ stats.pending }}</strong>
+            <span>{% t "На модерации" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ stats.rejected }}</strong>
+            <span>{% t "Отклонено" %}</span>
+        </div>
+        <div class="profile-stat card">
+            <strong>{{ stats.votes }}</strong>
+            <span>{% t "Голосов" %}</span>
+        </div>
+    </section>
+{% endif %}
+
+{% if moderation_status == "approved" %}
+    <p class="restore-image-notice success">{% t "Работа опубликована в галерее." %}</p>
+{% elif moderation_status == "bulk_approved" %}
+    <p class="restore-image-notice success">
+        {% t "Опубликовано выбранных работ:" %} {{ moderation_bulk_count }}
+    </p>
+{% elif moderation_status == "bulk_none" %}
+    <p class="restore-image-notice">{% t "Выберите хотя бы одну неопубликованную работу." %}</p>
+{% elif moderation_status == "note_saved" %}
+    <p class="restore-image-notice success">{% t "Заметка модератора сохранена." %}</p>
+{% elif moderation_status == "unpublished" %}
+    <p class="restore-image-notice">{% t "Работа снята с публикации." %}</p>
+{% elif moderation_status == "rejected" %}
+    <p class="restore-image-notice">{% t "Работа отклонена. Автор получит письмо с причиной." %}</p>
+{% elif moderation_status == "reject_reason_required" %}
+    <p class="restore-image-notice">{% t "Укажите причину отклонения перед отправкой." %}</p>
+{% elif moderation_status == "reject_reason_too_long" %}
+    <p class="restore-image-notice">{% t "Причина отклонения слишком длинная (максимум 500 символов)." %}</p>
+{% elif moderation_status == "deleted" %}
+    <p class="restore-image-notice">{% t "Работа удалена." %}</p>
+{% elif moderation_status == "reports_resolved" %}
+    <p class="restore-image-notice success">{% t "Жалобы отмечены как обработанные." %}</p>
+{% endif %}
+
+{% if restore_status == "ok" %}
+    <p class="restore-image-notice success">{% t "Изображение восстановлено и снова видно в галерее." %}</p>
+{% elif restore_status == "missing_file" %}
+    <p class="restore-image-notice">Выберите PNG-файл для восстановления изображения.</p>
+{% elif restore_status == "invalid_type" %}
+    <p class="restore-image-notice">Можно загрузить только PNG-файл.</p>
+{% elif restore_status == "empty_file" %}
+    <p class="restore-image-notice">Файл пустой. Выберите корректный PNG.</p>
+{% endif %}
+
+{% if is_moderator %}
+<section class="profile-works moderation-panel">
+    <div class="profile-works__head animate-on-scroll">
+        <h2 class="section-title">{% t "Модерация работ" %}</h2>
+        <p class="section-subtitle">{% t "Публикуйте подходящие работы, отклоняйте с причиной или удаляйте нарушения." %}</p>
+    </div>
+
+    <div class="filter-row animate-on-scroll">
+        <a class="filter-btn {% if moderation_filter == 'pending' %}active{% endif %}" href="{% url 'profile' %}?mod=pending">
+            {% t "На модерации" %} ({{ moderation_stats.pending }})
+        </a>
+        <a class="filter-btn {% if moderation_filter == 'rejected' %}active{% endif %}" href="{% url 'profile' %}?mod=rejected">
+            {% t "Отклонённые" %} ({{ moderation_stats.rejected }})
+        </a>
+        <a class="filter-btn {% if moderation_filter == 'published' %}active{% endif %}" href="{% url 'profile' %}?mod=published">
+            {% t "В галерее" %} ({{ moderation_stats.published }})
+        </a>
+        <a class="filter-btn {% if moderation_filter == 'reported' %}active{% endif %}" href="{% url 'profile' %}?mod=reported">
+            {% t "Жалобы" %} ({{ moderation_stats.reported }})
+        </a>
+        <a class="filter-btn {% if moderation_filter == 'all' %}active{% endif %}" href="{% url 'profile' %}?mod=all">
+            {% t "Все" %} ({{ moderation_stats.total }})
+        </a>
+    </div>
+
+    {% if moderation_page %}
+        <form
+            class="bulk-moderation__bar animate-on-scroll"
+            method="post"
+            action="{% url 'moderate_bulk' %}"
+            id="bulk-moderation-form"
+        >
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label class="bulk-moderation__select-all">
+                <input type="checkbox" id="bulk-select-all">
+                <span>{% t "Выбрать все на странице" %}</span>
+            </label>
+            <button
+                type="submit"
+                name="action"
+                value="approve"
+                class="btn"
+                onclick="return confirm('{% t 'Опубликовать выбранные работы?' %}');"
+            >
+                {% t "Опубликовать выбранные" %}
+            </button>
+        </form>
+    {% endif %}
+
+    <div class="gallery-grid profile-grid">
+        {% for work in moderation_page %}
+            <article class="work-card card animate-on-scroll profile-work-card">
+                {% if not work.is_approved %}
+                    <label class="bulk-moderation__check">
+                        <input
+                            type="checkbox"
+                            name="drawing_ids"
+                            value="{{ work.id }}"
+                            class="bulk-moderation__item"
+                            form="bulk-moderation-form"
+                        >
+                        <span class="visually-hidden">{% t "Выбрать работу" %} «{{ work.title }}»</span>
+                    </label>
+                {% endif %}
+                <a class="work-card__open" href="{% url 'work_detail' work.id %}" aria-label="{% t 'Открыть работу' %} «{{ work.title }}»">
+                    <div class="work-image-wrap">
+                        <img src="{% url 'drawing_image' work.id %}" alt="{{ work.title }}" loading="lazy">
+                        <span class="category-chip">{{ work.category.name|t }}</span>
+                        {% if work.is_approved %}
+                            <span class="profile-status profile-status--published">{% t "В галерее" %}</span>
+                        {% elif work.is_rejected %}
+                            <span class="profile-status profile-status--rejected">{% t "Отклонено" %}</span>
+                        {% elif work.open_reports_list %}
+                            <span class="profile-status profile-status--reported">{% t "Жалобы" %}: {{ work.open_reports_list|length }}</span>
+                        {% else %}
+                            <span class="profile-status profile-status--pending">{% t "На модерации" %}</span>
+                        {% endif %}
+                    </div>
+                    <div class="work-card__body">
+                        <h3 class="work-card__title">{{ work.title }}</h3>
+                        {% if work.description %}
+                            <p class="profile-work-desc">{{ work.description|truncatechars:90 }}</p>
+                        {% endif %}
+                        {% if work.is_rejected and work.rejection_reason %}
+                            <p class="profile-reject-reason"><strong>{% t "Причина:" %}</strong> {{ work.rejection_reason|truncatechars:140 }}</p>
+                        {% endif %}
+                        {% if work.open_reports_list %}
+                            {% for report in work.open_reports_list %}
+                                <p class="profile-report-item"><strong>{% t "Жалоба:" %}</strong> {{ report.comment|truncatechars:160 }}</p>
+                                <p class="profile-report-meta">{{ report.user.email }} · {{ report.created_at|date:"d.m.Y H:i" }}</p>
+                            {% endfor %}
+                        {% endif %}
+                        {% if work.moderator_note %}
+                            <p class="profile-staff-note"><strong>{% t "Заметка штаба:" %}</strong> {{ work.moderator_note|truncatechars:140 }}</p>
+                        {% endif %}
+                        <p class="work-card__meta">{{ work.author }}, {{ work.age }} {% t "лет" %} · {{ work.city }}</p>
+                        <p class="work-card__meta">{{ work.email }}</p>
+                        <div class="profile-work-meta">
+                            <span class="profile-work-votes">
+                                <svg class="icon-heart" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                {{ work.votes }}
+                            </span>
+                            <span>{{ work.created_at|date:"d.m.Y H:i" }}</span>
+                        </div>
+                    </div>
+                </a>
+                <div class="profile-work-actions moderation-work-actions">
+                    <a class="btn-secondary" href="{% url 'work_detail' work.id %}">{% t "Открыть" %}</a>
+                    {% with moderation_next=request.get_full_path %}
+                        {% include "drawings/_moderation_actions.html" %}
+                    {% endwith %}
+                </div>
+            </article>
+        {% empty %}
+            <div class="profile-empty card animate-on-scroll">
+                <h3>
+                    {% if moderation_filter == "pending" %}
+                        {% t "Очередь пуста" %}
+                    {% elif moderation_filter == "reported" %}
+                        {% t "Жалоб пока нет" %}
+                    {% else %}
+                        {% t "Работ не найдено" %}
+                    {% endif %}
+                </h3>
+                <p>
+                    {% if moderation_filter == "pending" %}
+                        {% t "Новых работ на проверку пока нет." %}
+                    {% elif moderation_filter == "reported" %}
+                        {% t "Нет необработанных жалоб на работы." %}
+                    {% else %}
+                        {% t "В этом фильтре пока ничего нет." %}
+                    {% endif %}
+                </p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if moderation_page and moderation_page.paginator.num_pages > 1 %}
+        <div class="pagination">
+            {% if moderation_page.has_previous %}
+                <a href="?mod={{ moderation_filter }}&page={{ moderation_page.previous_page_number }}">{% t "Назад" %}</a>
+            {% endif %}
+            <span class="active-page">{{ moderation_page.number }}</span>
+            {% if moderation_page.has_next %}
+                <a href="?mod={{ moderation_filter }}&page={{ moderation_page.next_page_number }}">{% t "Вперёд" %}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="profile-works" id="profile-drafts-section">
+    <div class="profile-works__head animate-on-scroll">
+        <h2 class="section-title">{% t "Черновики" %}</h2>
+        <p class="section-subtitle">{% t "Неотправленные рисунки с этого устройства. Можно продолжить или удалить." %}</p>
+    </div>
+    <div id="profile-drafts-grid" class="gallery-grid profile-grid"></div>
+    <div id="profile-drafts-empty" class="profile-empty card animate-on-scroll hidden">
+        <h3>{% t "Пока нет черновиков" %}</h3>
+        <p>{% t "Начните рисовать — черновик сохранится автоматически." %}</p>
+        <a class="btn" href="{% url 'draw' %}">{% t "Начать рисовать" %}</a>
+    </div>
+</section>
+
+<section class="profile-works">
+    <div class="profile-works__head animate-on-scroll">
+        <h2 class="section-title">{% t "Мои работы" %}</h2>
+        <p class="section-subtitle">
+            {% if is_moderator %}
+                {% t "Ваши собственные отправленные рисунки." %}
+            {% else %}
+                {% t "Следите за статусом модерации и голосами за ваши рисунки." %}
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="gallery-grid profile-grid">
+        {% for work in drawings %}
+            <article class="work-card card animate-on-scroll profile-work-card">
+                <a class="work-card__open" href="{% url 'work_detail' work.id %}" aria-label="{% t 'Открыть работу' %} «{{ work.title }}»">
+                    <div class="work-image-wrap">
+                        <img src="{% url 'drawing_image' work.id %}" alt="{{ work.title }}" loading="lazy">
+                        <span class="category-chip">{{ work.category.name|t }}</span>
+                        {% if work.is_approved %}
+                            <span class="profile-status profile-status--published">{% t "В галерее" %}</span>
+                        {% elif work.is_rejected %}
+                            <span class="profile-status profile-status--rejected">{% t "Отклонено" %}</span>
+                        {% else %}
+                            <span class="profile-status profile-status--pending">{% t "На модерации" %}</span>
+                        {% endif %}
+                    </div>
+                    <div class="work-card__body">
+                        <h3 class="work-card__title">{{ work.title }}</h3>
+                        {% if work.description %}
+                            <p class="profile-work-desc">{{ work.description|truncatechars:90 }}</p>
+                        {% endif %}
+                        {% if work.is_rejected and work.rejection_reason %}
+                            <p class="profile-reject-reason"><strong>{% t "Причина:" %}</strong> {{ work.rejection_reason }}</p>
+                        {% endif %}
+                        <p class="work-card__meta">{{ work.author }}, {{ work.age }} {% t "лет" %} · {{ work.city }}</p>
+                        <div class="profile-work-meta">
+                            <span class="profile-work-votes">
+                                <svg class="icon-heart" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                {{ work.votes }}
+                            </span>
+                            <span>{{ work.created_at|date:"d.m.Y" }}</span>
+                        </div>
+                    </div>
+                </a>
+                <div class="profile-work-actions">
+                    <a class="btn-secondary" href="{% url 'work_detail' work.id %}">{% t "Открыть" %}</a>
+                    {% if work.is_approved %}
+                        <button
+                            type="button"
+                            class="btn-secondary profile-copy-link"
+                            data-url="{% url 'work_detail' work.id %}"
+                        >
+                            {% t "Скопировать ссылку" %}
+                        </button>
+                    {% elif work.is_rejected %}
+                        {% if contest.submission_open %}
+                            <a class="btn" href="{% url 'draw_resubmit' work.id %}">{% t "Исправить и отправить снова" %}</a>
+                        {% else %}
+                            <span class="profile-pending-hint">{% t "Работа отклонена модератором" %}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="profile-pending-hint">{% t "Ждёт проверки модератора" %}</span>
+                    {% endif %}
+                </div>
+                {% if work.id in missing_image_ids %}
+                    <form
+                        class="restore-image-form"
+                        method="post"
+                        action="{% url 'restore_drawing_image' work.id %}"
+                        enctype="multipart/form-data"
+                    >
+                        {% csrf_token %}
+                        <label class="restore-image-input">
+                            <span>Загрузите PNG, чтобы вернуть оригинальный рисунок:</span>
+                            <input type="file" name="image" accept="image/png" required>
+                        </label>
+                        <button class="btn-secondary" type="submit">Восстановить изображение</button>
+                    </form>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="profile-empty card animate-on-scroll">
+                <h3>{% t "Пока нет отправленных работ" %}</h3>
+                <p>{% t "Создайте первый пиксельный рисунок и отправьте его на конкурс." %}</p>
+                <a class="btn" href="{% url 'draw' %}">{% t "Начать рисовать" %}</a>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<script src="{% static 'js/drafts.js' %}?v=20260829-01"></script>
+<script>
+(() => {
+    const I18N = {
+        draft: "{% t 'Черновик' %}",
+        continue: "{% t 'Продолжить' %}",
+        remove: "{% t 'Удалить' %}",
+        updated: "{% t 'Обновлён' %}",
+        size: "{% t 'Размер' %}",
+        confirmDelete: "{% t 'Удалить этот черновик?' %}",
+    };
+
+    const grid = document.getElementById("profile-drafts-grid");
+    const empty = document.getElementById("profile-drafts-empty");
+    if (!grid || !empty || !window.EcoPixelDrafts) return;
+
+    function formatDate(ts) {
+        try {
+            return new Date(ts).toLocaleString(undefined, {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+            });
+        } catch (error) {
+            return "";
+        }
+    }
+
+    function renderDrafts() {
+        const drafts = window.EcoPixelDrafts.listDrafts();
+        grid.innerHTML = "";
+        empty.classList.toggle("hidden", drafts.length > 0);
+        grid.classList.toggle("hidden", drafts.length === 0);
+
+        drafts.forEach((draft, index) => {
+            const article = document.createElement("article");
+            article.className = "work-card card animate-on-scroll profile-work-card profile-draft-card";
+            article.innerHTML = `
+                <div class="work-card__open">
+                    <div class="work-image-wrap">
+                        <img src="${draft.image}" alt="${I18N.draft} ${index + 1}" loading="lazy">
+                        <span class="profile-status profile-status--draft">${I18N.draft}</span>
+                    </div>
+                    <div class="work-card__body">
+                        <h3 class="work-card__title">${I18N.draft} ${index + 1}</h3>
+                        <p class="work-card__meta">${I18N.size}: ${draft.width || 32}×${draft.height || 32}</p>
+                        <p class="work-card__meta">${I18N.updated}: ${formatDate(draft.updatedAt)}</p>
+                    </div>
+                </div>
+                <div class="profile-work-actions">
+                    <a class="btn" href="/draw/?draft=${encodeURIComponent(draft.id)}">${I18N.continue}</a>
+                    <button type="button" class="btn-secondary profile-draft-delete" data-id="${draft.id}">${I18N.remove}</button>
+                </div>
+            `;
+            grid.appendChild(article);
+        });
+    }
+
+    grid.addEventListener("click", (event) => {
+        const button = event.target.closest(".profile-draft-delete");
+        if (!button) return;
+        const id = button.dataset.id;
+        if (!id) return;
+        if (!window.confirm(I18N.confirmDelete)) return;
+        window.EcoPixelDrafts.removeDraft(id);
+        renderDrafts();
+    });
+
+    renderDrafts();
+})();
+</script>
+<script>
+(() => {
+    document.querySelectorAll(".profile-copy-link").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const path = button.dataset.url || "";
+            const url = new URL(path, window.location.origin).href;
+            const original = button.textContent;
+            try {
+                await navigator.clipboard.writeText(url);
+                button.textContent = "Скопировано";
+            } catch (error) {
+                button.textContent = "Не удалось скопировать";
+            }
+            setTimeout(() => {
+                button.textContent = original;
+            }, 1600);
+        });
+    });
+})();
+</script>
+<script>
+(() => {
+    const selectAll = document.getElementById("bulk-select-all");
+    if (!selectAll) return;
+    const items = () => Array.from(document.querySelectorAll(".bulk-moderation__item"));
+    selectAll.addEventListener("change", () => {
+        items().forEach((item) => {
+            item.checked = selectAll.checked;
+        });
+    });
+    document.addEventListener("change", (event) => {
+        if (!event.target.classList.contains("bulk-moderation__item")) return;
+        const list = items();
+        selectAll.checked = list.length > 0 && list.every((item) => item.checked);
+    });
+})();
+</script>
+{% endblock %}

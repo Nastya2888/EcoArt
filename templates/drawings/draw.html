@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+{% load static %}
+{% load ui_i18n %}
+
+{% block title %}{% t "Рисовать" %} | ЭкоПиксель{% endblock %}
+
+{% block body_attrs %} class="page-draw"{% endblock %}
+
+{% block content %}
+<section class="draw-page draw-v4 card animate-on-scroll" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
+    <div class="editor-workspace">
+        <aside class="editor-sidebar left">
+            <div class="panel tools-panel" id="tools">
+                <div class="panel-title">{% t "Инструменты" %}</div>
+                <div class="tools-list tools-grid">
+                    <button class="tool tool-btn active" data-tool="pencil" title="{% t 'Карандаш (B)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+                        <span>{% t "Карандаш" %}</span>
+                        <kbd>B</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="eraser" title="{% t 'Ластик (E)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16C2 15 2 13 3 12L13 2L22 11L20 20Z"></path><path d="M17 17L7 7"></path></svg>
+                        <span>{% t "Ластик" %}</span>
+                        <kbd>E</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="fill" title="{% t 'Заливка (F)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"></path><path d="M5 21h14"></path></svg>
+                        <span>{% t "Заливка" %}</span>
+                        <kbd>F</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="line" title="{% t 'Прямая линия (L)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20L20 4"></path><circle cx="5" cy="19" r="1.7"></circle><circle cx="19" cy="5" r="1.7"></circle></svg>
+                        <span>{% t "Прямая" %}</span>
+                        <kbd>L</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="rectangle" title="{% t 'Прямоугольник (R)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="1.5"></rect></svg>
+                        <span>{% t "Прямоугольник" %}</span>
+                        <kbd>R</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="circle" title="{% t 'Круг (C)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"></circle></svg>
+                        <span>{% t "Круг" %}</span>
+                        <kbd>C</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="eyedropper" title="{% t 'Пипетка (I)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 21a3 3 0 0 1 0-4.2l6.6-6.6a2 2 0 0 0 0-2.8l-1-1 2.8-2.8 1 1a2 2 0 0 0 2.8 0l1.8 1.8-2.8 2.8-1-1a2 2 0 0 0-2.8 0L8.8 18A3 3 0 0 1 7 21z"></path></svg>
+                        <span>{% t "Пипетка" %}</span>
+                        <kbd>I</kbd>
+                    </button>
+                    <button class="tool tool-btn" data-tool="hand" title="{% t 'Рука (H)' %}" type="button">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11V5a1 1 0 0 1 2 0v5"></path><path d="M10 11V4a1 1 0 0 1 2 0v7"></path><path d="M13 11V6a1 1 0 0 1 2 0v6"></path><path d="M16 12V8a1 1 0 0 1 2 0v7a5 5 0 0 1-5 5h-1a7 7 0 0 1-7-7v-2a2 2 0 0 1 4 0v2"></path></svg>
+                        <span>{% t "Рука" %}</span>
+                        <kbd>H</kbd>
+                    </button>
+                    <div class="tool-divider"></div>
+                    <button class="tool tool-btn" id="undo-button" data-action="undo" type="button" title="{% t 'Отмена (Ctrl+Z)' %}">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+                        <span>{% t "Отмена" %}</span>
+                        <kbd>Ctrl+Z</kbd>
+                    </button>
+                    <button class="tool tool-btn" id="redo-button" data-action="redo" type="button" title="{% t 'Вернуть (Ctrl+Shift+Z)' %}">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path></svg>
+                        <span>{% t "Вернуть" %}</span>
+                        <kbd>Ctrl+Shift+Z</kbd>
+                    </button>
+                    <button class="tool tool-btn" id="clear-button" data-action="clear" type="button" title="{% t 'Очистить холст' %}">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        <span>{% t "Очистить" %}</span>
+                    </button>
+                </div>
+                <div class="tool-thickness">
+                    <label class="tool-thickness-label" for="tool-size-range">{% t "Толщина" %}</label>
+                    <input id="tool-size-range" type="range" min="1" max="12" value="1">
+                    <span class="tool-thickness-value" id="tool-size-value">1 px</span>
+                </div>
+            </div>
+
+            <div class="panel palette-panel">
+                <div class="panel-title">{% t "Палитра" %}</div>
+                <div class="palette" id="palette"></div>
+                <button class="add-color-btn" id="addCustomColor" title="{% t 'Свой цвет' %}" type="button">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+                <input type="color" id="customColorPicker" class="hidden-color-picker">
+            </div>
+        </aside>
+
+        <main class="editor-canvas-area" id="canvas-viewport">
+            <div class="canvas-stage">
+                <div class="canvas-wrapper canvas-container">
+                    <canvas id="main-canvas" width="32" height="32"></canvas>
+                    <canvas id="template-canvas" width="32" height="32" class="template-overlay"></canvas>
+                    <canvas id="grid-canvas" width="32" height="32" class="grid-overlay"></canvas>
+                    <canvas id="cursor-canvas" width="32" height="32"></canvas>
+                </div>
+            </div>
+        </main>
+
+        <aside class="editor-sidebar right">
+            <div class="sidebar-body">
+            <div class="sidebar-panel-stack">
+                <section class="sidebar-panel is-active" data-panel="size">
+                    <div class="panel settings-panel">
+                        <div class="panel-title">{% t "Размер холста" %}</div>
+                        <div class="size-presets">
+                            <label class="size-card size-card-compact">
+                                <input type="radio" name="grid-size" value="32" checked>
+                                <div class="size-visual">
+                                    <div class="size-grid grid-32"></div>
+                                </div>
+                                <div class="size-text">
+                                    <strong>32×32</strong>
+                                    <span>{% t "Начинающим" %}</span>
+                                </div>
+                            </label>
+                            <label class="size-card size-card-compact">
+                                <input type="radio" name="grid-size" value="64">
+                                <div class="size-visual">
+                                    <div class="size-grid grid-64"></div>
+                                </div>
+                                <div class="size-text">
+                                    <strong>64×64</strong>
+                                    <span>{% t "Опытным" %}</span>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="size-custom size-custom-compact">
+                            <div class="size-custom-title">{% t "Свой размер" %}</div>
+                            <div class="size-custom-fields">
+                                <label class="size-field" for="custom-width-input">
+                                    <span>{% t "Ширина" %}</span>
+                                    <input id="custom-width-input" type="number" min="8" max="128" value="32">
+                                </label>
+                                <label class="size-field" for="custom-height-input">
+                                    <span>{% t "Высота" %}</span>
+                                    <input id="custom-height-input" type="number" min="8" max="128" value="32">
+                                </label>
+                            </div>
+                            <button id="apply-custom-size" class="btn-secondary btn-compact" type="button">{% t "Применить" %}</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sidebar-panel" data-panel="templates">
+                    <div class="panel template-picker">
+                        <div class="panel-title">{% t "Шаблоны" %}</div>
+                        <select id="template-select" aria-label="{% t 'Выбор шаблона' %}">
+                            <option value="">{% t "Без шаблона" %}</option>
+                            <option value="forest-32">{% t "Лес (32×32)" %}</option>
+                            <option value="house-32">{% t "Домик и деревья (32×32)" %}</option>
+                            <option value="mountains-32">{% t "Горы и река (32×32)" %}</option>
+                            <option value="forest-64">{% t "Лес (64×64)" %}</option>
+                            <option value="house-64">{% t "Домик и деревья (64×64)" %}</option>
+                            <option value="mountains-64">{% t "Горы и река (64×64)" %}</option>
+                        </select>
+                        <label class="template-opacity-label" for="template-opacity-range">
+                            {% t "Прозрачность" %}
+                            <span id="template-opacity-value">45%</span>
+                        </label>
+                        <input id="template-opacity-range" type="range" min="15" max="80" value="45">
+                        <button id="clear-template-btn" class="btn-secondary btn-compact" type="button">{% t "Убрать шаблон" %}</button>
+                        <p class="template-picker-hint">{% t "Шаблон не попадёт в итоговый PNG." %}</p>
+                    </div>
+                </section>
+
+                <section class="sidebar-panel" data-panel="layers">
+                    <div class="panel layers-panel">
+                        <div class="layers-head">
+                            <div class="panel-title">{% t "Слои" %}</div>
+                            <button id="add-layer-btn" class="layer-add-btn" type="button" title="{% t 'Добавить слой' %}">+</button>
+                        </div>
+                        <div id="layers-list" class="layers-list"></div>
+                    </div>
+                </section>
+
+                <section class="sidebar-panel" data-panel="file">
+                    <div class="panel file-panel">
+                        <div class="panel-title">{% t "Файл" %}</div>
+                        <button class="btn-secondary download-btn btn-compact" id="download-btn" type="button">{% t "Скачать PNG" %}</button>
+                        {% if user.is_authenticated %}
+                            {% if contest.submission_open %}
+                                <button class="submit-btn btn-compact" id="submit-btn" type="button">
+                                    <span>{% t "Готово — отправить" %}</span>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                </button>
+                            {% else %}
+                                <button class="submit-btn btn-compact" id="submit-btn" type="button" disabled>
+                                    <span>{% t "Приём работ завершён" %}</span>
+                                </button>
+                                <p class="draw-contest-notice">{% t "Голосование откроется после окончания приёма работ." %}</p>
+                            {% endif %}
+                        {% else %}
+                            <div class="auth-submit-box auth-submit-box-compact">
+                                <p>{% t "Войдите, чтобы отправить работу" %}</p>
+                                <div class="auth-submit-actions">
+                                    <a class="btn-secondary btn-compact" href="{% url 'login' %}?next=/draw/">{% t "Войти" %}</a>
+                                    <a class="btn btn-compact" href="{% url 'register' %}">{% t "Регистрация" %}</a>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <p id="auth-required-message" class="form-errors"></p>
+                        <p id="submit-result" class="submit-result-inline"></p>
+                    </div>
+                </section>
+            </div>
+
+            <div class="panel canvas-sidebar-preview preview-panel" title="{% t 'Предпросмотр в галерее' %}">
+                <div class="panel-title">{% t "Предпросмотр" %}</div>
+                <div class="canvas-sidebar-preview-frame">
+                    <canvas id="preview-canvas" width="96" height="96"></canvas>
+                </div>
+                <p class="preview-caption">{% t "Как будет в галерее" %}</p>
+            </div>
+
+            <div class="panel canvas-sidebar-meta" aria-label="{% t 'Параметры холста' %}">
+                <div class="panel-title">{% t "Холст" %}</div>
+                <div class="canvas-sidebar-meta-list">
+                    <div class="meta-row">
+                        <span class="meta-label">{% t "Размер" %}</span>
+                        <span class="meta-badge" id="canvas-size-badge">32×32</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">{% t "Масштаб" %}</span>
+                        <span class="meta-badge" id="meta-zoom">100%</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">{% t "Цвет" %}</span>
+                        <span class="meta-row-value">
+                            <span class="meta-color" id="meta-color">{% t "Коралл" %}</span>
+                            <span class="color-dot" id="current-color-dot"></span>
+                        </span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">{% t "Толщина" %}</span>
+                        <span class="meta-color" id="meta-thickness">1 px</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">{% t "Слой" %}</span>
+                        <span class="meta-color" id="meta-layer">{% t "Слой 1" %}</span>
+                    </div>
+                </div>
+            </div>
+            </div>
+
+            <nav class="sidebar-tab-rail" aria-label="{% t 'Панели редактора' %}">
+                <button type="button" class="sidebar-tab is-active" data-tab="size" title="{% t 'Размер' %}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 3v18"></path></svg>
+                    <span>{% t "Размер" %}</span>
+                </button>
+                <button type="button" class="sidebar-tab" data-tab="templates" title="{% t 'Шаблоны' %}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <span>{% t "Шаблоны" %}</span>
+                </button>
+                <button type="button" class="sidebar-tab" data-tab="layers" title="{% t 'Слои' %}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                    <span>{% t "Слои" %}</span>
+                </button>
+                <button type="button" class="sidebar-tab" data-tab="file" title="{% t 'Файл' %}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>{% t "Файл" %}</span>
+                </button>
+            </nav>
+        </aside>
+    </div>
+</section>
+
+<div id="submit-modal" class="modal modal-overlay draw-submit-modal hidden" aria-hidden="true">
+    <div class="modal-content draw-submit-content">
+        <div class="draw-submit-header">
+            <div class="draw-submit-heading">
+                <h2>{% t "Отправить работу" %}</h2>
+                <p class="draw-submit-subtitle">{% t "Заполните данные — рисунок появится в галерее конкурса" %}</p>
+            </div>
+        </div>
+
+        <div class="draw-gallery-preview-wrap">
+            <p class="draw-gallery-preview-label">{% t "Предпросмотр" %}</p>
+            <article class="work-card draw-gallery-preview-card" aria-live="polite">
+                <div class="work-card__open">
+                    <div class="work-image-wrap">
+                        <canvas id="submit-preview-canvas" width="160" height="160"></canvas>
+                        <span id="preview-category-chip" class="category-chip">{% t "Категория" %}</span>
+                    </div>
+                    <div class="work-card__body">
+                        <h3 id="preview-card-title" class="work-card__title">{% t "Название работы" %}</h3>
+                        <p id="preview-card-meta" class="work-card__meta">{% t "Автор" %}, — {% t "лет" %}, —</p>
+                        <p class="work-card__meta preview-card-status">{% t "Статус:" %} {% t "На модерации" %}</p>
+                        <div class="likes">
+                            <span class="likes-heart" aria-hidden="true">
+                                <svg class="icon-heart" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            </span>
+                            <span class="votes-count">0</span>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <form id="submission-form" data-submit-url="{{ submit_url }}">
+            {% csrf_token %}
+            <input type="hidden" name="category_slug" id="category-slug-input" value="">
+
+            <div class="draw-submit-fields">
+                <div class="draw-submit-field draw-submit-field-full">
+                    <label for="submit-title">{% t "Название работы" %}</label>
+                    <input id="submit-title" type="text" name="title" required maxlength="120" placeholder="{% t 'Например: Лес у реки' %}">
+                </div>
+
+                <div class="draw-submit-field draw-submit-field-full">
+                    <label for="submit-description">{% t "Описание" %}</label>
+                    <textarea id="submit-description" name="description" maxlength="500" rows="4" placeholder="{% t 'Расскажите, что изображено на рисунке и какая идея стоит за работой' %}"></textarea>
+                    <span class="draw-submit-hint">{% t "Необязательно, до 500 символов" %}</span>
+                </div>
+
+                <div class="draw-submit-field draw-submit-field-full">
+                    <label for="submit-author">{% t "Имя автора" %}</label>
+                    <input
+                        id="submit-author"
+                        type="text"
+                        name="author_name"
+                        required
+                        maxlength="80"
+                        {% if user.is_authenticated %}value="{{ user.username }}"{% endif %}
+                        placeholder="{% t 'Как подписать работу' %}"
+                    >
+                </div>
+
+                <div class="draw-submit-field-row">
+                    <div class="draw-submit-field">
+                        <label for="age-input">{% t "Возраст" %}</label>
+                        <input type="number" name="age" required min="6" max="25" id="age-input" placeholder="12">
+                    </div>
+                    <div class="draw-submit-field">
+                        <label for="submit-city">{% t "Город" %}</label>
+                        <input id="submit-city" type="text" name="city" required maxlength="80" placeholder="{% t 'Ваш город' %}">
+                    </div>
+                </div>
+
+                <div class="draw-submit-field draw-submit-field-full">
+                    <label for="submit-email">Email</label>
+                    <input
+                        id="submit-email"
+                        type="email"
+                        name="email"
+                        {% if user.is_authenticated %}
+                            value="{{ user.email }}"
+                            readonly
+                        {% else %}
+                            required
+                        {% endif %}
+                        placeholder="name@example.com"
+                    >
+                </div>
+
+                <div class="draw-submit-field draw-submit-field-full">
+                    <label for="category-auto">{% t "Категория" %}</label>
+                    <select id="category-auto">
+                        <option value="">{% t "Определится автоматически" %}</option>
+                        {% for category in categories %}
+                            <option value="{{ category.name }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <label class="draw-submit-consent">
+                <input type="checkbox" name="consent" value="on" required>
+                <span class="draw-submit-consent-mark" aria-hidden="true"></span>
+                <span class="draw-submit-consent-text">{% t "Согласие на обработку персональных данных" %}</span>
+            </label>
+
+            <div id="form-errors" class="form-errors"></div>
+
+            <div class="draw-submit-actions">
+                <button type="submit" class="btn draw-submit-primary">
+                    {% if resubmit_drawing %}
+                        {% t "Отправить исправленную работу" %}
+                    {% else %}
+                        {% t "Отправить на конкурс" %}
+                    {% endif %}
+                </button>
+                <button type="button" id="cancel-submit" class="btn-secondary draw-submit-back">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span>{% t "Вернуться к редактированию" %}</span>
+                </button>
+            </div>
+        </form>
+
+        <div id="submit-progress" class="submit-progress draw-submit-progress hidden">
+            <div class="draw-submit-progress-icon" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </div>
+            <p id="submit-progress-text">{% t "Отправка..." %}</p>
+            <div class="progress-track">
+                <div id="submit-progress-bar" class="progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="submit-success" class="submit-success draw-submit-success hidden">
+            <div class="draw-submit-success-badge" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <p id="submit-success-text"></p>
+            <div class="share-actions draw-submit-share">
+                <button type="button" id="copy-link-btn" class="btn-secondary">{% t "Скопировать ссылку" %}</button>
+                <a id="vk-share-link" class="btn-secondary" href="#" target="_blank" rel="noopener">{% t "Поделиться в ВК" %}</a>
+                <a id="tg-share-link" class="btn-secondary" href="#" target="_blank" rel="noopener">Telegram</a>
+                <a id="max-share-link" class="btn-secondary" href="#" target="_blank" rel="noopener">{% t "Поделиться в MAX" %}</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="draw-confirm-modal" class="modal modal-overlay draw-confirm-modal hidden" aria-hidden="true">
+    <div class="modal-content draw-confirm-content" role="dialog" aria-modal="true" aria-labelledby="draw-confirm-title">
+        <div class="draw-confirm-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 9v4"></path>
+                <path d="M12 17h.01"></path>
+                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path>
+            </svg>
+        </div>
+        <h2 id="draw-confirm-title" class="draw-confirm-title"></h2>
+        <p id="draw-confirm-message" class="draw-confirm-message"></p>
+        <div class="draw-confirm-actions">
+            <button type="button" id="draw-confirm-cancel" class="btn-secondary">{% t "Отменить" %}</button>
+            <button type="button" id="draw-confirm-ok" class="btn">{% t "OK" %}</button>
+        </div>
+    </div>
+</div>
+
+<script>
+window.ECOPIXEL_DRAW_I18N = {{ draw_i18n_json|safe }};
+window.ECOPIXEL_RESUBMIT = {{ resubmit_drawing_json|safe }};
+window.ECOPIXEL_CONTEST = {
+    submissionOpen: {{ contest.submission_open|yesno:"true,false" }},
+    votingOpen: {{ contest.voting_open|yesno:"true,false" }},
+    resultsPublished: {{ contest.results_published|yesno:"true,false" }}
+};
+</script>
+<script src="{% static 'js/drafts.js' %}?v=20260829-01"></script>
+<script src="{% static 'drawings/js/draw.js' %}?v=20260830-03"></script>
+{% endblock %}
