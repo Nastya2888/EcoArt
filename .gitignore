@@ -6,4 +6,4 @@ media/
 staticfiles/
 .env
 Video.mkv
-logoeco.png
+/logoeco.png

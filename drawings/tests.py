@@ -921,7 +921,7 @@ class ModeratorPanelTests(TestCase):
         self.client.login(username=self.moderator.email, password=self.password)
         response = self.client.get(reverse("organizer_stats"), {"days": "14"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Статистика конкурса")
+        self.assertContains(response, "Статистика галереи")
         self.assertContains(response, "Работы по категориям")
         self.assertContains(response, "Активность по дням")
         self.assertContains(response, "Скачать CSV")

@@ -1896,9 +1896,9 @@
                 ? `${t("Работа снова отправлена на модерацию.")} #${data.id}`
                 : `${t("Готово! Номер работы:")} #${data.id}`;
             vkShareLink.href = `https://vk.com/share.php?url=${encodeURIComponent(lastSubmittedUrl)}`;
-            tgShareLink.href = `https://t.me/share/url?url=${encodeURIComponent(lastSubmittedUrl)}&text=${encodeURIComponent(t("Мой рисунок на конкурсе ЭкоПиксель!"))}`;
+            tgShareLink.href = `https://t.me/share/url?url=${encodeURIComponent(lastSubmittedUrl)}&text=${encodeURIComponent(t("Мой рисунок в галерее ЭкоПиксель!"))}`;
             if (maxShareLink) {
-                const maxText = `${t("Мой рисунок на конкурсе ЭкоПиксель!")} ${lastSubmittedUrl}`;
+                const maxText = `${t("Мой рисунок в галерее ЭкоПиксель!")} ${lastSubmittedUrl}`;
                 maxShareLink.href = `https://max.ru/:share?text=${encodeURIComponent(maxText)}`;
             }
             submitResultEl.innerHTML = `${t("Рисунок принят! Номер работы:")} #${data.id}. <a href="/work/${data.id}/">${t("Открыть работу")}</a>`;

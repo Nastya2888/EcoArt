@@ -12,9 +12,9 @@ EN = {
     "Регистрация": "Sign up",
     "Рисовать": "Draw",
     "Результаты": "Results",
-    "ЭкоПиксель — конкурс пиксельных рисунков": "EcoPixel — a pixel art contest",
-    "ЭкоПиксель — конкурс детских пиксельных рисунков. Рисуй в браузере, голосуй за лучшие работы!": (
-        "EcoPixel — a kids’ pixel art contest. Draw in the browser and vote for the best works!"
+    "ЭкоПиксель — галерея экологического пиксель-арта": "EcoPixel — an ecological pixel art gallery",
+    "ЭкоПиксель — пространство цифрового экологического творчества. Рисуй в браузере и делитесь работами в галерее!": (
+        "EcoPixel — a space for digital ecological creativity. Draw in the browser and share works in the gallery!"
     ),
     "Открыть меню": "Open menu",
     "Переключить тему": "Toggle theme",
@@ -47,6 +47,31 @@ EN = {
     "Создай рисунок": "Create a drawing",
     "Открой редактор и собери пиксельный сюжет про экологичное будущее.": (
         "Open the editor and build a pixel scene about an eco-friendly future."
+    ),
+    "Опубликуй в галерее": "Publish to the gallery",
+    "Счётчики галереи": "Gallery stats",
+    "Заполните данные — рисунок появится в галерее": "Fill in the details — the drawing will appear in the gallery",
+    "Опубликовать в галерее": "Publish to the gallery",
+    "Создайте первый пиксельный рисунок и опубликуйте его в галерее.": (
+        "Create your first pixel drawing and publish it in the gallery."
+    ),
+    "Статистика галереи": "Gallery stats",
+    "Правила галереи": "Gallery rules",
+    "Мой рисунок в галерее ЭкоПиксель!": "My drawing in the EcoPixel gallery!",
+    "Да. Голосовать могут только авторизованные пользователи — так мы защищаем галерею от накрутки. Если вы ещё не зарегистрировались, нажмите «Войти» или «Регистрация» в шапке сайта.": (
+        "Yes. Only signed-in users can vote — this helps protect the gallery from fake likes. If you have not registered yet, click “Log in” or “Sign up” in the site header."
+    ),
+    "Голосование открыто всегда: это лайки в галерее, а не конкурс. Можно поддержать понравившиеся работы в любой момент.": (
+        "Likes are always open: this is a gallery, not a contest. You can support works you like at any time."
+    ),
+    "Модератор проверяет каждую работу перед публикацией в галерее. Работу могут отклонить, если она не соответствует правилам, теме категории или техническим требованиям.": (
+        "A moderator reviews every work before it appears in the gallery. A work may be rejected if it does not match the rules, category theme, or technical requirements."
+    ),
+    "Если вы уверены, что отклонение ошибочно, исправьте работу по комментарию модератора и отправьте её снова (см. раздел ниже). Если вопрос остался — напишите организатору по контактам из правил.": (
+        "If you believe the rejection was a mistake, fix the work according to the moderator’s comment and resubmit (see the section below). If you still have questions, contact the organizer using the details in the rules."
+    ),
+    "Прочитайте правила галереи или откройте гайд по рисованию.": (
+        "Read the gallery rules or open the drawing guide."
     ),
     "Отправь на конкурс": "Submit to the contest",
     "Заполни короткую форму и отправь работу за пару кликов.": (

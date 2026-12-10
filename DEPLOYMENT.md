@@ -1,47 +1,62 @@
-# EcoPixel deployment checklist
+# EcoArt / ЭкоПиксель — галерея (не конкурс)
 
-## 1) Prepare environment variables
+Конкурсный сайт лежит отдельно: https://github.com/Nastya2888/EcoPixel
 
-Copy `.env.example` to `.env` and set real values:
+Этот проект — та же платформа (редактор + галерея), без победителей и дедлайнов.
 
-- `DJANGO_DEBUG=False`
-- `DJANGO_SECRET_KEY` (long random string)
-- `DJANGO_ALLOWED_HOSTS` (domain names)
-- `DJANGO_CSRF_TRUSTED_ORIGINS` (https URLs for domains)
-- `DATABASE_URL` (PostgreSQL connection string)
+## Как смотреть изменения (бесплатно)
 
-For Railway, set database variable as a reference:
-
-- `DATABASE_URL=${{Postgres.DATABASE_URL}}`
-
-## 2) Install dependencies
+На своём компьютере — это самый быстрый способ увидеть правки сразу:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
 
-## 3) Apply migrations and collect static files
+Откройте http://127.0.0.1:8000/
+
+После `git push` сайт в интернете обновится только когда хостинг пересоберёт проект (обычно 1–3 минуты). Локальный сервер для правок удобнее.
+
+## Хостинг
+
+### 1) Сначала попробуйте Railway Free — $0
+
+В Railway ещё есть **Free**: без карты, ~$5 ресурсов в месяц, сайт **засыпает**, если никто не заходит.
+
+1. Новый аккаунт Railway (не старый, где кончился доступ).
+2. New Project → Deploy from GitHub → репозиторий **EcoArt**.
+3. Add PostgreSQL.
+4. Variables:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
+   - `DJANGO_SECRET_KEY` = длинная случайная строка
+   - `DJANGO_DEBUG` = `False`
+   - `DJANGO_ALLOWED_HOSTS` = ваш `*.up.railway.app`
+   - `DJANGO_CSRF_TRUSTED_ORIGINS` = `https://ваш-домен.up.railway.app`
+5. Deploy.
+
+Если Free не даёт задеплоить Django+Postgres (лимиты, sleep, отказ) — платите **Hobby**.
+
+### 2) Если платить — берите Railway Hobby за $5/мес
+
+Это лучший вариант именно для этого проекта: уже есть `Procfile`, `nixpacks.toml`, `start.sh`.
+
+- **$5/месяц** включает $5 ресурсов.
+- Сайт не засыпает.
+- Postgres в том же проекте.
+- Деплой с GitHub как раньше.
+
+Не берите Pro ($20) — для галереи не нужно.
+
+### 3) Альтернатива: Render
+
+Если Railway Free не пускает и Hobby неудобен: Render Web Service + Postgres. Обычно дороже или с холодным стартом. Railway Hobby проще, потому что пайплайн уже готов.
+
+## Проверка перед деплоем
 
 ```bash
 python manage.py migrate
 python manage.py collectstatic --noinput
-```
-
-## 4) Validate production configuration
-
-```bash
 python manage.py check --deploy
 python manage.py test
 ```
-
-## 5) Start app server (example)
-
-```bash
-gunicorn ecopixel.wsgi:application --bind 0.0.0.0:8000
-```
-
-## Notes
-
-- Serve media files (`/media/`) through your web server (Nginx/Caddy), not Django.
-- Terminate HTTPS at reverse proxy and pass `X-Forwarded-Proto`.
-- Keep `.env` private and never commit secrets.

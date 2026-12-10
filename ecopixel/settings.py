@@ -239,7 +239,7 @@ if not DEBUG:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Contest phases (Europe/Moscow): submission → voting → results on CONTEST_RESULTS_START
+# Gallery mode: keep submissions and likes open. Far-future dates disable contest archive.
 CONTEST_TIMEZONE = os.getenv("CONTEST_TIMEZONE", "Europe/Moscow")
-CONTEST_SUBMISSION_END = os.getenv("CONTEST_SUBMISSION_END", "2026-09-07")
-CONTEST_RESULTS_START = os.getenv("CONTEST_RESULTS_START", "2026-09-15")
+CONTEST_SUBMISSION_END = os.getenv("CONTEST_SUBMISSION_END", "2099-12-31")
+CONTEST_RESULTS_START = os.getenv("CONTEST_RESULTS_START", "2099-12-31")

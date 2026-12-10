@@ -5,10 +5,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{% t 'ЭкоПиксель — конкурс детских пиксельных рисунков. Рисуй в браузере, голосуй за лучшие работы!' %}">
+    <meta name="description" content="{% t 'ЭкоПиксель — пространство цифрового экологического творчества. Рисуй в браузере и делитесь работами в галерее!' %}">
     <title>{% block title %}ЭкоПиксель{% endblock %}</title>
     <meta property="og:title" content="{% block og_title %}ЭкоПиксель{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}{% t 'ЭкоПиксель — конкурс детских пиксельных рисунков. Рисуй в браузере, голосуй за лучшие работы!' %}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{% t 'ЭкоПиксель — пространство цифрового экологического творчества. Рисуй в браузере и делитесь работами в галерее!' %}{% endblock %}">
     <meta property="og:image" content="{% block og_image %}{% static 'img/logoeco.png' %}{% endblock %}">
     <meta property="og:type" content="website">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -113,13 +113,12 @@
                 <img class="footer-logo-icon" src="{% static 'img/logoeco.png' %}" width="22" height="22" alt="">
                 <span>ЭкоПиксель</span>
             </p>
-            <p class="footer-tagline">{% t "ЭкоПиксель — конкурс пиксельных рисунков" %}</p>
+            <p class="footer-tagline">{% t "ЭкоПиксель — галерея экологического пиксель-арта" %}</p>
             <nav class="footer-nav">
                 <a href="{% url 'rules' %}">{% t "Правила" %}</a>
                 <a href="{% url 'faq' %}">{% t "Вопросы и ответы" %}</a>
                 <a href="{% url 'guide' %}">{% t "Как рисовать" %}</a>
                 <a href="{% url 'gallery' %}">{% t "Галерея" %}</a>
-                <a href="{% url 'results' %}">{% t "Результаты" %}</a>
             </nav>
             <p class="footer-copy">&copy; ЭкоПиксель 2026</p>
         </div>
