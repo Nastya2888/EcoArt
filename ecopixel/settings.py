@@ -110,6 +110,11 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "ecopixel-dev-key-change-in-producti
 DEBUG = _env_bool("DJANGO_DEBUG", True)
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
 CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+# Timeweb App Platform technical domains, for example nastya2888-ecoart.twc1.net
+if ".twc1.net" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(".twc1.net")
+if "https://.twc1.net" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append("https://.twc1.net")
 
 # Railway provides a public domain in this variable.
 railway_public_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
